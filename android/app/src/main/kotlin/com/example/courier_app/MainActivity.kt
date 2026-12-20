@@ -12,6 +12,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     companion object {
+        // Keep storage operations serialized across activity recreation.
         private val storageQueue = Executors.newSingleThreadExecutor()
     }
 
@@ -19,6 +20,11 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.kerbwise.courier/device")
             .setMethodCallHandler { call, result ->
+                if ((call.method == "write" || call.method == "dial") && call.arguments !is String) {
+                    val message = if (call.method == "write") "Invalid storage data." else "Invalid phone number."
+                    result.error("device_error", message, null)
+                    return@setMethodCallHandler
+                }
                 if (call.method == "read" || call.method == "write") {
                     storageQueue.execute {
                         try {
@@ -40,7 +46,7 @@ class MainActivity : FlutterActivity() {
                             }
                             runOnUiThread { result.success(value) }
                         } catch (e: Exception) {
-                            runOnUiThread { result.error("device_error", e.message, null) }
+                            runOnUiThread { result.error("device_error", "Device storage unavailable.", null) }
                         }
                     }
                     return@setMethodCallHandler
@@ -54,7 +60,7 @@ class MainActivity : FlutterActivity() {
                         else -> result.notImplemented()
                     }
                 } catch (e: Exception) {
-                    result.error("device_error", e.message, null)
+                    result.error("device_error", "Could not open the phone app.", null)
                 }
             }
     }
