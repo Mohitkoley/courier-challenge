@@ -1,6 +1,7 @@
 import '../domain/delivery.dart';
 import '../domain/repositories/delivery_reader.dart';
 import 'courier_api.dart';
+import 'mappers/delivery_mapper.dart';
 
 abstract final class ApiPaths {
   static const deliveries = '/deliveries';
@@ -26,7 +27,7 @@ class DeliveryRepository implements DeliveryReader {
       final data = res.body as Map;
       rows.addAll(
         (data['items'] as List).map(
-          (e) => Delivery(Map<String, dynamic>.from(e)),
+          (e) => DeliveryMapper.fromJson(Map<String, dynamic>.from(e)),
         ),
       );
       final next = data['next'];
@@ -44,7 +45,9 @@ class DeliveryRepository implements DeliveryReader {
     if (res.status != 200 || res.body is! Map) {
       throw const FormatException('Invalid details');
     }
-    final delivery = Delivery(Map<String, dynamic>.from(res.body));
+    final delivery = DeliveryMapper.fromJson(
+      Map<String, dynamic>.from(res.body),
+    );
     if (delivery.id != id) throw const FormatException('Unexpected delivery');
     return delivery;
   }

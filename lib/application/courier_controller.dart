@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../data/courier_api.dart';
 import '../data/delivery_repository.dart';
 import '../data/device_store.dart';
+import '../data/mappers/delivery_mapper.dart';
 import '../domain/delivery.dart';
 import '../domain/usecases/check_completion_age.dart';
 import '../domain/usecases/get_deliveries.dart';
@@ -63,7 +64,7 @@ class CourierController extends ChangeNotifier {
       if (raw != null) {
         final saved = jsonDecode(raw) as Map<String, dynamic>;
         deliveries = (saved['deliveries'] as List)
-            .map((e) => Delivery(Map<String, dynamic>.from(e)))
+            .map((e) => DeliveryMapper.fromJson(Map<String, dynamic>.from(e)))
             .toList();
         queue = (saved['queue'] as List)
             .map((e) => Map<String, dynamic>.from(e))
@@ -87,7 +88,7 @@ class CourierController extends ChangeNotifier {
 
   Future<void> save() => store.write(
     jsonEncode({
-      'deliveries': deliveries.map((e) => e.json).toList(),
+      'deliveries': deliveries.map(DeliveryMapper.toJson).toList(),
       'queue': queue,
     }),
   );
@@ -138,11 +139,13 @@ class CourierController extends ChangeNotifier {
           for (var i = 0; i < rows.length; i++) {
             final recent = current[rows[i].id];
             if (recent != null) {
-              rows[i] = Delivery({
-                if (!rows[i].json.containsKey('notes') &&
-                    recent.json.containsKey('notes'))
-                  'notes': recent.json['notes'],
-                ...rows[i].json,
+              final incoming = DeliveryMapper.toJson(rows[i]);
+              final previous = DeliveryMapper.toJson(recent);
+              rows[i] = DeliveryMapper.fromJson({
+                if (!incoming.containsKey('notes') &&
+                    previous.containsKey('notes'))
+                  'notes': previous['notes'],
+                ...incoming,
                 if (recent.status == 'delivered' &&
                     startingStatuses[recent.id] != 'delivered')
                   'status': 'delivered',
@@ -186,7 +189,10 @@ class CourierController extends ChangeNotifier {
           final current = deliveries[index];
           deliveries[index] =
               current.status == 'delivered' && original != 'delivered'
-              ? Delivery({...updated.json, 'status': 'delivered'})
+              ? DeliveryMapper.fromJson({
+                  ...DeliveryMapper.toJson(updated),
+                  'status': 'delivered',
+                })
               : updated;
         }
       });
@@ -286,8 +292,8 @@ class CourierController extends ChangeNotifier {
           await _commit(() {
             final index = deliveries.indexWhere((d) => d.id == id);
             if (index >= 0) {
-              deliveries[index] = Delivery({
-                ...deliveries[index].json,
+              deliveries[index] = DeliveryMapper.fromJson({
+                ...DeliveryMapper.toJson(deliveries[index]),
                 'status': 'delivered',
               });
             }

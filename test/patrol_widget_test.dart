@@ -42,8 +42,8 @@ void main() {
     final controller = CourierController(api, fixtures.MemoryStore());
     await controller.init();
     controller.timer?.cancel();
-    controller.deliveries[0] = Delivery({
-      ...controller.deliveries.first.json,
+    controller.deliveries[0] = DeliveryMapper.fromJson({
+      ...DeliveryMapper.toJson(controller.deliveries.first),
       'paymentMode': 'paid',
     });
     api.offline = true;
@@ -64,8 +64,8 @@ void main() {
     final controller = CourierController(api, fixtures.MemoryStore());
     await controller.init();
     controller.timer?.cancel();
-    controller.deliveries[0] = Delivery({
-      ...controller.deliveries.first.json,
+    controller.deliveries[0] = DeliveryMapper.fromJson({
+      ...DeliveryMapper.toJson(controller.deliveries.first),
       'amount': null,
       'phone': null,
     });

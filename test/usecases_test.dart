@@ -2,7 +2,7 @@ import 'package:courier_app/courier.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeDeliveryReader implements DeliveryReader {
-  final delivery = Delivery({'id': 4});
+  final delivery = DeliveryMapper.fromJson({'id': 4});
   int? requestedId;
 
   @override
@@ -25,7 +25,7 @@ void main() {
 
   test('completion requires an eligible delivery and exact cash', () {
     const validate = ValidateCompletion();
-    Delivery delivery(String mode, String status) => Delivery({
+    Delivery delivery(String mode, String status) => DeliveryMapper.fromJson({
       'id': 1,
       'amount': '12.50',
       'paymentMode': mode,

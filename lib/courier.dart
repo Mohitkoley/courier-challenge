@@ -3,6 +3,7 @@ export 'application/async_state.dart';
 export 'data/courier_api.dart';
 export 'data/delivery_repository.dart';
 export 'data/device_store.dart';
+export 'data/mappers/delivery_mapper.dart';
 export 'domain/delivery.dart';
 export 'domain/repositories/delivery_reader.dart';
 export 'domain/usecases/check_completion_age.dart';

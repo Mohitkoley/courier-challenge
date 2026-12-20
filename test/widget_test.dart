@@ -185,8 +185,8 @@ void main() {
       final api = FakeApi();
       final c = CourierController(api, MemoryStore());
       await c.init();
-      final paid = Delivery({
-        ...c.deliveries.first.json,
+      final paid = DeliveryMapper.fromJson({
+        ...DeliveryMapper.toJson(c.deliveries.first),
         'paymentMode': 'paid',
       });
       c.deliveries[0] = paid;
@@ -208,7 +208,10 @@ void main() {
     final api = FakeApi();
     final c = CourierController(api, MemoryStore());
     await c.init();
-    final paid = Delivery({...c.deliveries.first.json, 'paymentMode': 'paid'});
+    final paid = DeliveryMapper.fromJson({
+      ...DeliveryMapper.toJson(c.deliveries.first),
+      'paymentMode': 'paid',
+    });
     c.deliveries[0] = paid;
     expect(await c.complete(paid, 1250), isFalse);
     expect(api.keys, isEmpty);
@@ -261,7 +264,7 @@ void main() {
   );
 
   test('unexpected optional fields do not crash delivery display', () {
-    final d = Delivery({
+    final d = DeliveryMapper.fromJson({
       ...sample(),
       'customerName': 1,
       'phone': 5,
@@ -272,7 +275,10 @@ void main() {
     expect(d.phone, isNull);
     expect(d.addressText, isEmpty);
     expect(d.status, isEmpty);
-    expect(() => Delivery({...sample(), 'id': 'bad'}), throwsFormatException);
+    expect(
+      () => DeliveryMapper.fromJson({...sample(), 'id': 'bad'}),
+      throwsFormatException,
+    );
   });
 
   test('a failed write does not erase a concurrent completion', () async {
