@@ -26,17 +26,19 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-The automated Flutter suite passed 39 tests, with two opt-in server integration tests skipped. Flutter analysis, the Android debug build and the iOS simulator build passed. The Android build emits Flutter/Gradle compatibility warnings, including a warning about Patrol's Kotlin Gradle plugin.
+Before the mapper and background queue changes, the automated Flutter suite passed 39 tests, with two opt-in server integration tests skipped. Flutter analysis, the Android debug build and the iOS simulator build passed. The Android build emits Flutter/Gradle compatibility warnings, including a warning about Patrol's Kotlin Gradle plugin.
 
 `test/patrol_widget_test.dart` uses Patrol Finders with Flutter's widget test runner and controlled API and storage fakes. It covers cash validation, paid completion, missing payment or phone data, storage failures, cached data, loading/empty/error states and stopped conflicts. It does not exercise native Patrol automation or a device network interruption.
 
 Native Android Patrol tests are in `patrol_test/`. They use an isolated package, `com.example.courier_app.patrol`, because Android Test Orchestrator clears that package's data between tests. Set `COURIER_PATROL=1` for every Patrol build and test invocation; do not point the runner at the normal app package. With the Patrol CLI installed and an Android emulator running:
 
 ```sh
-COURIER_PATROL=1 PATROL_ANALYTICS_ENABLED=false patrol test -d emulator-5554 --target patrol_test/courier_test.dart --no-uninstall
+COURIER_PATROL=1 PATROL_ANALYTICS_ENABLED=false GRADLE_OPTS='-Dorg.gradle.project.android.builtInKotlin=true' patrol test -d emulator-5554 --target patrol_test/courier_test.dart --no-uninstall
 ```
 
 Four native courier tests passed on the Android emulator: dialer, recovery after an in-device test server outage, reassignment conflict and 503 retry. They use Android's real file channel; the recovery test recreates the Flutter app in the same process. Separately, a real-mode mock check disabled emulator Wi-Fi and mobile data, queued a paid delivery, force-stopped and relaunched the isolated app, restored connectivity and confirmed the completion reached the server. After adding connectivity monitoring, another emulator check queued a cash delivery offline and confirmed it synced automatically when network access returned. The emulator's network settings were restored afterward. This is limited to one emulator, not comprehensive device or iOS coverage.
+
+The separate `patrol_test/storage_test.dart` checks ordered native storage writes and passed on Android after the background queue change. Run it with the same command, replacing the target path. The iOS simulator build passed after that change; iOS storage behavior was not retested.
 
 Host-side client tests passed against separately started calm and `--real` mock servers; offline transport and restart were simulated using an in-memory store. The iOS simulator launched the delivery screen without the storage error, but no API was available.
 
@@ -44,7 +46,7 @@ On an Android emulator against the real-mode mock, the list displayed 60 stops, 
 
 ## Code structure
 
-`lib/domain` contains delivery models, the delivery-reader contract and use cases for fetching deliveries, validating completion and checking the retry age. `lib/data` contains the shared HTTP client, API paths, delivery repository, and device storage channel. `lib/infrastructure` monitors network connectivity. The repository handles pagination and validates list and detail responses. `lib/application` manages request loading/data/error state, the cached list, serialized persistence, and the completion queue; `lib/presentation` contains the list and detail screens. The controller preserves the existing on-device JSON format. State commits are serialized and rolled back on storage failure, while network calls remain outside the commit queue. The list builds rows lazily. Tests use fake API and storage implementations, so they do not need the supplied server.
+`lib/domain` contains delivery models, the delivery-reader contract and use cases for fetching deliveries, validating completion and checking the retry age. `lib/data` contains the shared HTTP client, API paths, delivery repository, delivery mapper and device storage channel. `lib/infrastructure` monitors network connectivity. The repository handles pagination and validates list and detail responses. `lib/application` manages request loading/data/error state, the cached list, serialized persistence, and the completion queue; `lib/presentation` contains the list and detail screens. The mapper preserves the existing on-device JSON format. State commits are serialized and rolled back on storage failure, while network calls remain outside the commit queue. Native file reads and writes run on serial background queues on Android and iOS; dialer actions stay on the main thread. The list builds rows lazily. Most Flutter tests use fake API and storage implementations, so they do not need the supplied server.
 
 ## Behavior
 
