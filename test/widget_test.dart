@@ -496,6 +496,16 @@ void main() {
     await tester.pump();
     expect(dial?.method, 'dial');
     expect(dial?.arguments, '+447400000000');
+    await tester.enterText(find.byType(TextField), '5.55');
+    await tester.pump();
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(text: '5.555555'),
+    );
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '5.55',
+    );
     await tester.enterText(find.byType(TextField), '12.49');
     await tester.ensureVisible(find.text('Mark delivered'));
     await tester.tap(find.text('Mark delivered'));

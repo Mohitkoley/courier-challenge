@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../courier.dart';
 import '../domain/string_x.dart';
@@ -178,6 +179,14 @@ class DeliveryPageState extends State<DeliveryPage> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
+                      inputFormatters: [
+                        TextInputFormatter.withFunction(
+                          (oldValue, newValue) =>
+                              RegExp(r'^\d*\.?\d{0,2}$').hasMatch(newValue.text)
+                              ? newValue
+                              : oldValue,
+                        ),
+                      ],
                       decoration: InputDecoration(
                         labelText: 'Cash collected (£)',
                         hintText: '0.00',
