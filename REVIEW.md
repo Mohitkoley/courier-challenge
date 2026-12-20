@@ -1,0 +1,15 @@
+# Review: Delivered button
+
+Thanks, Kwesi. Removing friction at the doorstep is a good goal. These are the five most important issues to address before merging, in priority order.
+
+1. **Block merge — Offline completions can be lost** (`lib/deliveries_page.dart:102–108`, `lib/api.dart:51–68`). The row disappears before the request succeeds, and five immediate attempts do not cover a 10–20-minute outage or app restart. A courier can leave believing a delivery was recorded when it was not. Persist the completion before showing it as pending, retain it across restarts, and sync it when possible. Test offline completion, restart and eventual sync, including visible failure states.
+
+2. **Block merge — The app does not capture or validate collected cash** (`lib/deliveries_page.dart:104`, `lib/api.dart:26–38`). It sends the order amount automatically, regardless of what was collected or whether the order was already paid. This hides cash discrepancies and sends the wrong value for paid orders. Include payment mode, ask for the collected amount on cash orders, compare exact pence against the due amount, and send zero for paid orders. Test matching and mismatched cash, decimals and paid orders.
+
+3. **Block merge — Repeated completion requests are unsafe** (`lib/api.dart:51–66`, `lib/deliveries_page.dart:102–104`). A server may complete a request whose response is lost, and a retry or double tap can then conflict or duplicate work. Persist one `Idempotency-Key` and one payload, including handover time, per completion; prevent concurrent taps and handle 409, 422, 429 and 503 appropriately. Keys last 24 hours, so reconcile uncertain older requests before replaying. Test double taps and a committed request with a lost response.
+
+4. **Block merge — The list can fail or omit deliveries** (`lib/api.dart:33–48`). The API uses `next`/`after` with a maximum page size of 25, but the request uses `page` and asks for 50; it can miss deliveries. Casting a JSON integer to `double` can also fail. The Step 3 log shows a string-to-double cast failure, though it does not identify the field or prove this PR caused the incident. Follow pagination, handle documented numeric values, check response status and preserve usable data on failure. Investigate the actual string value before deciding how to handle that contract mismatch. Test multiple pages, integer and decimal amounts, malformed data and an offline refresh.
+
+5. **Block merge — Customer data is printed** (`lib/api.dart:46`). The full response can contain customer phone numbers and addresses, exposing personal data in logs on lost or shared phones. Remove the response-body print and keep diagnostics free of personal data. Check that logs do not contain customer details and review protection and retention of any offline cache.
+
+The two-second polling in `lib/deliveries_page.dart:90–99` also needs attention: it consumes data, can overlap and overwrite pending state, and its timer is not disposed. Cancel it with the page lifecycle and reconcile refreshes with pending work. Replace the live-service-dependent widget test with controlled responses covering the scenarios above.
