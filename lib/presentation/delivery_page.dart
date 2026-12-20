@@ -92,6 +92,8 @@ class DeliveryPageState extends State<DeliveryPage> {
                 d.addressText.orPlaceholder(),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
+              if (widget.controller.networkAvailable == false)
+                const StatusMessage(noNetworkMessage),
               if (widget.controller.detailMessages[widget.id] != null)
                 StatusMessage(widget.controller.detailMessages[widget.id]!),
               if (d.notes.isNotEmpty)

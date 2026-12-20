@@ -33,13 +33,28 @@ class CourierController extends ChangeNotifier {
   };
   bool syncing = false;
   bool initialized = false;
+  bool? networkAvailable;
   Timer? timer;
   bool _disposed = false;
+  bool _retryOnReconnect = false;
   final Set<int> _completing = {};
   Future<void> _commits = Future.value();
 
   void changed() {
     if (!_disposed) notifyListeners();
+  }
+
+  void updateNetworkAvailability(bool? available) {
+    if (_disposed || networkAvailable == available) return;
+    networkAvailable = available;
+    changed();
+    if (available == true) {
+      if (syncing) {
+        _retryOnReconnect = true;
+      } else {
+        unawaited(sync());
+      }
+    }
   }
 
   Future<void> init() async {
@@ -314,6 +329,10 @@ class CourierController extends ChangeNotifier {
     } finally {
       syncing = false;
       changed();
+      if (_retryOnReconnect) {
+        _retryOnReconnect = false;
+        if (!_disposed && networkAvailable == true) unawaited(sync());
+      }
     }
   }
 

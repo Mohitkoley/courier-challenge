@@ -63,6 +63,8 @@ class DeliveryList extends StatelessWidget {
                       Text(
                         '${MaterialLocalizations.of(context).formatDecimal(shown.length)} stops  •  ${MaterialLocalizations.of(context).formatDecimal(controller.queue.length)} waiting to sync',
                       ),
+                      if (controller.networkAvailable == false)
+                        const StatusMessage(noNetworkMessage),
                       if (problems > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),
