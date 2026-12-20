@@ -4,10 +4,10 @@ Flutter courier challenge app with Android and iOS runners. The mock token and e
 
 ## Run on Android
 
-Install Flutter and the Android SDK, start an Android emulator, and use Node.js 18 or newer. The project was tested with Flutter 3.47.3 and Dart 3.13.3. The supplied challenge materials are not included in the repository; place the supplied `courier-server.js` in a local `challenge-materials/` directory. From this directory:
+Install Flutter and the Android SDK, start an Android emulator, and use Node.js 18 or newer. The project was tested with Flutter 3.47.3 and Dart 3.13.3. From this directory, start the included mock server:
 
 ```sh
-node challenge-materials/courier-server.js --real
+node courier-server.js --real
 ```
 
 In a second terminal, from the same directory:
@@ -17,7 +17,7 @@ flutter pub get
 flutter run
 ```
 
-Use `node challenge-materials/courier-server.js` without `--real` for the calm Step 1 mock. The server uses port 4000, listens on all interfaces, and stores deliveries and idempotency keys only in memory. Restarting it resets its state. The Android emulator uses `http://10.0.2.2:4000` by default; pass `--dart-define=API_BASE_URL=<url>` to `flutter run` for a different reachable endpoint. A physical device needs an address reachable from that device. The mock's HTTP transport and embedded token are not production security.
+Use `node courier-server.js` without `--real` for the calm Step 1 mock. The server uses port 4000, listens on all interfaces, and stores deliveries and idempotency keys only in memory. Restarting it resets its state. The Android emulator uses `http://10.0.2.2:4000` by default; pass `--dart-define=API_BASE_URL=<url>` to `flutter run` for a different reachable endpoint. A physical device needs an address reachable from that device. The mock's HTTP transport and embedded token are not production security.
 
 ## Verify
 
