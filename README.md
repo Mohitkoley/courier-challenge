@@ -26,7 +26,7 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-The automated Flutter suite passed 31 tests, with two opt-in server integration tests skipped. Flutter analysis and the Android debug build passed. The build emits Flutter/Gradle compatibility warnings, including a warning about Patrol's Kotlin Gradle plugin.
+The automated Flutter suite passed 34 tests, with two opt-in server integration tests skipped. Flutter analysis and the Android debug build passed. The build emits Flutter/Gradle compatibility warnings, including a warning about Patrol's Kotlin Gradle plugin.
 
 `test/patrol_widget_test.dart` uses Patrol Finders with Flutter's widget test runner and controlled API and storage fakes. It covers cash validation, paid completion, missing payment or phone data, storage failures, cached data, loading/empty/error states and stopped conflicts. It does not exercise native Patrol automation or a device network interruption.
 
@@ -44,7 +44,7 @@ On an Android emulator against the real-mode mock, the list displayed 60 stops, 
 
 ## Code structure
 
-`lib/domain` parses delivery data and money. `lib/data` contains the shared HTTP client, API paths, delivery repository, and device storage channel. The repository handles pagination and validates list and detail responses. `lib/application` manages request loading/data/error state, the cached list, serialized persistence, and the completion queue; `lib/presentation` contains the list and detail screens. The controller preserves the existing on-device JSON format. State commits are serialized and rolled back on storage failure, while network calls remain outside the commit queue. The list builds rows lazily. Tests use fake API and storage implementations, so they do not need the supplied server.
+`lib/domain` contains delivery models, the delivery-reader contract and use cases for fetching deliveries, validating completion and checking the retry age. `lib/data` contains the shared HTTP client, API paths, delivery repository, and device storage channel. The repository handles pagination and validates list and detail responses. `lib/application` manages request loading/data/error state, the cached list, serialized persistence, and the completion queue; `lib/presentation` contains the list and detail screens. The controller preserves the existing on-device JSON format. State commits are serialized and rolled back on storage failure, while network calls remain outside the commit queue. The list builds rows lazily. Tests use fake API and storage implementations, so they do not need the supplied server.
 
 ## Behavior
 

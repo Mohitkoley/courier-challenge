@@ -1,4 +1,5 @@
 import '../domain/delivery.dart';
+import '../domain/repositories/delivery_reader.dart';
 import 'courier_api.dart';
 
 abstract final class ApiPaths {
@@ -9,10 +10,11 @@ abstract final class ApiPaths {
       '$deliveries?limit=25${after == null ? '' : '&after=$after'}';
 }
 
-class DeliveryRepository {
+class DeliveryRepository implements DeliveryReader {
   DeliveryRepository(this.api);
   final CourierApi api;
 
+  @override
   Future<List<Delivery>> fetchAll() async {
     final rows = <Delivery>[];
     int? after;
@@ -36,6 +38,7 @@ class DeliveryRepository {
     return rows;
   }
 
+  @override
   Future<Delivery> fetchDetail(int id) async {
     final res = await api.get(ApiPaths.delivery(id));
     if (res.status != 200 || res.body is! Map) {

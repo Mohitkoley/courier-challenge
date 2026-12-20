@@ -8,6 +8,10 @@ import '../data/courier_api.dart';
 import '../data/delivery_repository.dart';
 import '../data/device_store.dart';
 import '../domain/delivery.dart';
+import '../domain/usecases/check_completion_age.dart';
+import '../domain/usecases/get_deliveries.dart';
+import '../domain/usecases/get_delivery_detail.dart';
+import '../domain/usecases/validate_completion.dart';
 import 'async_state.dart';
 
 /// Owns the cached list and durable completion queue for one app session.
@@ -100,7 +104,7 @@ class CourierController extends ChangeNotifier {
       for (final delivery in deliveries) delivery.id: delivery.status,
     };
     final fetch = refreshState.run(
-      repository.fetchAll,
+      GetDeliveries(repository).call,
       errorMessage: 'Could not refresh. Showing saved deliveries if available.',
     );
     changed();
@@ -155,7 +159,7 @@ class CourierController extends ChangeNotifier {
     final state = detailStates.putIfAbsent(id, AsyncState<Delivery>.new);
     final original = deliveries.where((d) => d.id == id).firstOrNull?.status;
     final fetch = state.run(
-      () => repository.fetchDetail(id),
+      () => GetDeliveryDetail(repository)(id),
       errorMessage: 'Additional delivery details could not be refreshed. Showing saved information.',
     );
     try {
@@ -188,12 +192,11 @@ class CourierController extends ChangeNotifier {
   Future<bool> complete(Delivery delivery, int cash) async {
     bool canComplete() {
       final current = deliveries.where((d) => d.id == delivery.id).firstOrNull;
-      return current != null &&
-          pending(current.id) == null &&
-          current.amount != null &&
-          (current.mode == 'cash' || current.mode == 'paid') &&
-          cash == (current.mode == 'cash' ? current.amount : 0) &&
-          (current.status == 'assigned' || current.status == 'out');
+      return const ValidateCompletion()(
+        current,
+        cash,
+        hasPending: pending(delivery.id) != null,
+      );
     }
 
     if (_completing.contains(delivery.id) || !canComplete()) {
@@ -240,10 +243,7 @@ class CourierController extends ChangeNotifier {
         final item = pending(id);
         if (item == null || item['error'] != null) continue;
         final created = DateTime.tryParse(item['created'] as String? ?? '');
-        final age = created == null
-            ? const Duration(days: 1)
-            : DateTime.now().toUtc().difference(created);
-        if (age.isNegative || age >= const Duration(hours: 20)) {
+        if (!const CheckCompletionAge()(created, DateTime.now().toUtc())) {
           await _commit(
             () => pending(id)?['error'] = 'Pending too long or phone clock changed. Contact the office before retrying.',
           );
