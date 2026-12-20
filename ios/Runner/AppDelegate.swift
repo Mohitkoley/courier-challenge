@@ -30,6 +30,7 @@ final class CourierStore {
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let store = CourierStore()
+  private let storageQueue = DispatchQueue(label: "app.kerbwise.courier.storage")
 
   override func application(
     _ application: UIApplication,
@@ -41,18 +42,29 @@ final class CourierStore {
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let channel = FlutterMethodChannel(name: "app.kerbwise.courier/device", binaryMessenger: engineBridge.applicationRegistrar.messenger())
-    channel.setMethodCallHandler { [store] call, result in
-      do {
-        switch call.method {
-        case "read":
-          result(try store.read())
-        case "write":
-          guard let value = call.arguments as? String else {
-            result(FlutterError(code: "device_error", message: "Invalid storage data.", details: nil))
-            return
+    channel.setMethodCallHandler { [store, storageQueue] call, result in
+      if call.method == "read" || call.method == "write" {
+        storageQueue.async {
+          do {
+            let value: String?
+            if call.method == "read" {
+              value = try store.read()
+            } else {
+              guard let data = call.arguments as? String else {
+                DispatchQueue.main.async { result(FlutterError(code: "device_error", message: "Invalid storage data.", details: nil)) }
+                return
+              }
+              try store.write(data)
+              value = nil
+            }
+            DispatchQueue.main.async { result(value) }
+          } catch {
+            DispatchQueue.main.async { result(FlutterError(code: "device_error", message: "Device storage unavailable.", details: nil)) }
           }
-          try store.write(value)
-          result(nil)
+        }
+        return
+      }
+      switch call.method {
         case "dial":
           guard let number = call.arguments as? String else {
             result(FlutterError(code: "device_error", message: "Invalid phone number.", details: nil))
@@ -69,9 +81,6 @@ final class CourierStore {
           }
         default:
           result(FlutterMethodNotImplemented)
-        }
-      } catch {
-        result(FlutterError(code: "device_error", message: "Device storage unavailable.", details: nil))
       }
     }
   }

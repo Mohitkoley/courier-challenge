@@ -8,32 +8,45 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        private val storageQueue = Executors.newSingleThreadExecutor()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.kerbwise.courier/device")
             .setMethodCallHandler { call, result ->
-                try {
-                    val file = AtomicFile(File(filesDir, "courier.json"))
-                    when (call.method) {
-                        "read" -> {
-                            val value = try {
-                                file.openRead().bufferedReader().use { it.readText() }
-                            } catch (_: FileNotFoundException) { null }
-                            result.success(value)
-                        }
-                        "write" -> {
-                            val stream = file.startWrite()
-                            try {
-                                stream.write((call.arguments as String).toByteArray(Charsets.UTF_8))
-                                file.finishWrite(stream)
-                            } catch (e: Exception) {
-                                file.failWrite(stream)
-                                throw e
+                if (call.method == "read" || call.method == "write") {
+                    storageQueue.execute {
+                        try {
+                            val file = AtomicFile(File(filesDir, "courier.json"))
+                            val value = if (call.method == "read") {
+                                try {
+                                    file.openRead().bufferedReader().use { it.readText() }
+                                } catch (_: FileNotFoundException) { null }
+                            } else {
+                                val stream = file.startWrite()
+                                try {
+                                    stream.write((call.arguments as String).toByteArray(Charsets.UTF_8))
+                                    file.finishWrite(stream)
+                                } catch (e: Exception) {
+                                    file.failWrite(stream)
+                                    throw e
+                                }
+                                null
                             }
-                            result.success(null)
+                            runOnUiThread { result.success(value) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("device_error", e.message, null) }
                         }
+                    }
+                    return@setMethodCallHandler
+                }
+                try {
+                    when (call.method) {
                         "dial" -> {
                             startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.arguments as String, null)))
                             result.success(null)
